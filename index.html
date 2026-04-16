@@ -1,0 +1,77 @@
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation
+
+# -------------------------------
+# DESIGN PARAMETERS
+# -------------------------------
+R = 5          # Crank radius (cm)
+L = 20         # Connecting rod length (cm)
+tank_length = 100
+
+rpm = 100
+f = rpm / 60
+omega = 2 * np.pi * f
+
+A = 2
+lambda_wave = 20
+k = 2 * np.pi / lambda_wave
+
+# -------------------------------
+# FIGURE SETUP
+# -------------------------------
+fig, ax = plt.subplots(figsize=(12, 5))
+ax.set_xlim(-10, 110)
+ax.set_ylim(-15, 15)
+ax.set_title("Slider Crank Wave Generator")
+
+crank_line, = ax.plot([], [], 'o-', lw=3, label="Crank")
+rod_line, = ax.plot([], [], 'o-', lw=3, label="Connecting Rod")
+slider_point, = ax.plot([], [], 'ro', markersize=10, label="Slider")
+
+x_wave = np.linspace(0, tank_length, 500)
+wave_line, = ax.plot([], [], 'b', label="Wave")
+
+ax.legend()
+
+# -------------------------------
+# SLIDER POSITION FUNCTION
+# -------------------------------
+def slider_position(theta):
+    return R*np.cos(theta) + np.sqrt(L**2 - (R*np.sin(theta))**2)
+
+# -------------------------------
+# UPDATE FUNCTION
+# -------------------------------
+def update(frame):
+    theta = omega * frame
+
+    x_crank = R * np.cos(theta)
+    y_crank = R * np.sin(theta)
+
+    x_slider = slider_position(theta)
+
+    crank_line.set_data([0, x_crank], [0, y_crank])
+    rod_line.set_data([x_crank, x_slider], [y_crank, 0])
+    slider_point.set_data(x_slider, 0)
+
+    y_wave = A * np.sin(k * x_wave - omega * frame)
+    wave_line.set_data(x_wave, y_wave)
+
+    return crank_line, rod_line, slider_point, wave_line
+
+# -------------------------------
+# ANIMATION
+# -------------------------------
+ani = FuncAnimation(
+    fig,
+    update,
+    frames=np.linspace(0, 5, 200),
+    interval=50,
+    blit=True
+)
+
+# Save output
+ani.save("output/slider_crank_wave.mp4", fps=30)
+
+plt.show()
